@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>국악 선율 만들기</title>
+<style>
+body{
+font-family:'Malgun Gothic',sans-serif;
+background:linear-gradient(135deg,#f5f1e8,#fffaf0);
+text-align:center;
+padding:30px;
+}
+.container{
+max-width:900px;
+margin:auto;
+background:white;
+padding:25px;
+border-radius:20px;
+box-shadow:0 0 15px rgba(0,0,0,0.1);
+}
+h1{color:#7a4b00;}
+.note-btn{
+width:100px;height:100px;
+margin:10px;
+font-size:30px;
+font-weight:bold;
+border:none;
+border-radius:15px;
+cursor:pointer;
+background:#ffcc80;
+}
+.note-btn:hover{transform:scale(1.05);}
+.control{
+padding:12px 20px;
+margin:5px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:16px;
+}
+.play{background:#a5d6a7;}
+.stop{background:#ef9a9a;}
+.reset{background:#90caf9;}
+.box{
+margin-top:20px;
+padding:20px;
+background:#fafafa;
+border-radius:15px;
+}
+#melody{
+font-size:28px;
+margin:15px;
+min-height:40px;
+}
+#result{
+font-size:22px;
+font-weight:bold;
+color:#7a4b00;
+margin-top:20px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>🎵 국악 선율 만들기 🎵</h1>
+
+<p>황·태·중·임·남을 선택하여 나만의 국악 선율을 만들고 들어보세요.</p>
+
+<div>
+<button class="note-btn" onclick="addNote('황',261.63)">황</button>
+<button class="note-btn" onclick="addNote('태',293.66)">태</button>
+<button class="note-btn" onclick="addNote('중',329.63)">중</button>
+<button class="note-btn" onclick="addNote('임',392.00)">임</button>
+<button class="note-btn" onclick="addNote('남',440.00)">남</button>
+</div>
+
+<div class="box">
+<h2>내가 만든 선율</h2>
+<div id="melody">아직 선택된 음이 없습니다.</div>
+
+<button class="control play" onclick="playMelody()">▶ 선율 재생</button>
+<button class="control stop" onclick="stopMelody()">■ 정지</button>
+<button class="control reset" onclick="resetMelody()">↺ 전체 지우기</button>
+
+<div id="result"></div>
+</div>
+</div>
+
+<script>
+let melody=[];
+let frequencies=[];
+let audioCtx=null;
+let stopRequested=false;
+
+function addNote(name,freq){
+melody.push(name);
+frequencies.push(freq);
+updateDisplay();
+playSingle(freq);
+}
+
+function updateDisplay(){
+document.getElementById("melody").innerHTML =
+melody.length ? melody.join(" → ") : "아직 선택된 음이 없습니다.";
+}
+
+function playSingle(freq){
+if(!audioCtx){
+audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+}
+
+let osc=audioCtx.createOscillator();
+let gain=audioCtx.createGain();
+
+osc.type="triangle";
+osc.frequency.value=freq;
+
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+
+gain.gain.setValueAtTime(0.2,audioCtx.currentTime);
+
+osc.start();
+osc.stop(audioCtx.currentTime+0.3);
+}
+
+async function playMelody(){
+
+if(frequencies.length===0){
+alert("먼저 선율을 만들어 주세요!");
+return;
+}
+
+if(!audioCtx){
+audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+}
+
+stopRequested=false;
+
+for(let i=0;i<frequencies.length;i++){
+
+if(stopRequested) break;
+
+let osc=audioCtx.createOscillator();
+let gain=audioCtx.createGain();
+
+osc.type="triangle";
+osc.frequency.value=frequencies[i];
+
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+
+gain.gain.setValueAtTime(0.25,audioCtx.currentTime);
+
+osc.start();
+osc.stop(audioCtx.currentTime+0.45);
+
+await new Promise(r=>setTimeout(r,500));
+}
+
+document.getElementById("result").innerHTML =
+"🎼 나만의 국악 선율 재생 완료!";
+}
+
+function stopMelody(){
+stopRequested=true;
+}
+
+function resetMelody(){
+melody=[];
+frequencies=[];
+stopRequested=true;
+updateDisplay();
+document.getElementById("result").innerHTML="";
+}
+</script>
+
+</body>
+</html>
